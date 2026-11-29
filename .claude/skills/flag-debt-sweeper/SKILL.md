@@ -26,7 +26,7 @@ Requires `flagsmith` v2+, `git`, `gh`, `jq`, and `rg` or `grep`.
 ## Safety rules
 
 1. **Never touch protected flags** (`type == "multivariate"`, `segment_overrides > 0`, `identity_overrides > 0`, or `lifecycle_stage == "permanent"`) without explicit approval.
-2. **Never auto-archive flags with live usage or remote refs:** `lifecycle_stage == "needs_monitoring"` (receiving active SDK traffic), `lifecycle_stage == "new"`, or `code_references > 0` with `0` local refs must go to **`review`**.
+2. **Never auto-archive flags with live usage or remote refs:** `lifecycle_stage == "needs_monitoring"` (receiving active SDK traffic) or `code_references > 0` with `0` local refs must go to **`review`**.
 3. **Never commit to the default branch.** Require a clean working tree and non-detached HEAD.
 4. **Never archive a flag before its cleanup PR passes CI and is merged.**
 5. **Always run tests after code edits.** Stop on failure; never silently delete failing tests.
@@ -79,10 +79,10 @@ Using Step 1 data (0 extra CLI calls):
 - `type == "multivariate"` → **`active`** (experiment/variant test — skip).
 - `segment_overrides > 0` or `identity_overrides > 0` → **`active`** or **`review`**.
 - `lifecycle_stage == "permanent"` → **`active`** (kill switch / permanent ops toggle).
-- `lifecycle_stage == "needs_monitoring"` or `"new"` → **`review`** (0 local refs may reflect active SDK traffic in another service/app or unreleased WIP).
+- `lifecycle_stage == "needs_monitoring"` → **`review`** (0 local refs, yet active live SDK traffic elsewhere).
 - `value != null` on a `standard` flag → **`review`** (Remote Config; inline literal only if approved).
 - `refs == 0` locally while `code_references > 0` in Flagsmith → **`review`** (referenced in another repository).
-- Prioritize `lifecycle_stage == "to_remove"` or `"stale"` when safe across environments; inspect ambiguous hits carefully for substring/comment false positives.
+- Note `lifecycle_stage == "new"` simply means no Code References scan or stale tag is present in Flagsmith — annotate `lifecycle: new` on `dead` candidates in Phase 3 so the human confirms they aren't unreleased WIP. Prioritize `to_remove` / `stale` when safe across environments.
 
 Drill into one ambiguous flag only when needed:
 
@@ -95,10 +95,10 @@ flagsmith flag get FLAG_NAME --no-input --json --jq '{feature, enabled, value, s
 | Category | Condition | Action |
 |---|---|---|
 | **graduated** | `enabled: true` everywhere, `value == null`, 0 overrides, `refs > 0` | Unwrap conditional; keep enabled path |
-| **dead** | `refs == 0` (exact + variants), `code_references == 0`, not `needs_monitoring`/`new` | Archive in Flagsmith (post-approval) |
+| **dead** | `refs == 0` (exact + variants), `code_references == 0`, not `needs_monitoring` | Archive in Flagsmith (post-approval) |
 | **abandoned** | `enabled: false` everywhere, 0 overrides, `refs > 0` | Remove dead conditional block |
 | **active** | `multivariate`, overrides `> 0`, or `permanent` | **Skip — do not touch** |
-| **review** | Mixed envs, Remote Config, `needs_monitoring`, `new`, or cross-repo refs | Flag for human decision |
+| **review** | Mixed envs, Remote Config, `needs_monitoring`, or cross-repo refs | Flag for human decision |
 
 ### Phase 3 · Human review gate
 

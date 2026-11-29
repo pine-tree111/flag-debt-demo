@@ -6,7 +6,7 @@ This document tracks the measured skill footprint and token-efficiency design of
 
 | Artifact | Lines | Words | Bytes | Est. tokens (~4 B/tok) |
 |---|---:|---:|---:|---:|
-| [`SKILL.md`](../SKILL.md) | 213 | 1,470 | 10,327 | ~2,582 |
+| [`SKILL.md`](../SKILL.md) | 213 | 1,484 | 10,363 | ~2,591 |
 
 *Measured directly via `wc -l -w -c SKILL.md`.*
 
@@ -22,7 +22,7 @@ Measured against a synthetic 10-flag `flagsmith flag list --json` payload (with 
 ## Token-efficiency techniques
 
 1. **Active-only single API inventory**: Combines `flagsmith feature list` (which excludes archived flags via `?is_archived=false`) with `flagsmith flag list` in a single compact `jq -c` projection omitting verbose prose `description`.
-2. **Free metadata pre-filtering**: `flag list --json` already exposes `type`, `segment_overrides`, `identity_overrides`, `code_references`, and `lifecycle_stage` (`permanent`, `needs_monitoring`, `new`, `stale`, `to_remove`), eliminating per-flag `flag get` calls in the common case.
+2. **Free metadata pre-filtering**: `flag list --json` already exposes `type`, `segment_overrides`, `identity_overrides`, `code_references`, and `lifecycle_stage` (`permanent`, `needs_monitoring`, `stale`, `to_remove`), eliminating per-flag `flag get` calls in the common case.
 3. **Single-pass prefilter + compact JSONL**: `batch-scan.sh` scans the repo once to narrow candidate files (`O(files)` instead of `O(flags * files)`), auto-checks naming variants only on 0-hit exact matches, emits `jq -cn` JSONL, and caps locations at 20 lines per flag.
 4. **Quiet archival output**: `flagsmith feature update ... --archive --no-input --json --jq '.name'` prints a single name line per archived flag instead of full detail tables.
 
@@ -32,7 +32,7 @@ Measured against a synthetic 10-flag `flagsmith flag list --json` payload (with 
 
 | Phase | Est. tokens (in + out) | Notes |
 |---|---|---|
-| Skill load (`SKILL.md`) | ~2,582 | One-time context load |
+| Skill load (`SKILL.md`) | ~2,591 | One-time context load |
 | Discovery (inventory + `batch-scan.sh`) | ~900–1,800 | Filtered JSON + compact JSONL |
 | Classification + human review table | ~800–1,200 | Single pass |
 | Code cleanup (3–5 flags) | ~3,000–6,000 | Scales with diff size |

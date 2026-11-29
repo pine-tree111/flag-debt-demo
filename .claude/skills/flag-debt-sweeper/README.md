@@ -39,10 +39,10 @@ flowchart LR
 | Category | Condition | Agent action |
 |---|---|---|
 | **graduated** | `enabled: true` across checked envs, `value: null`, no overrides, has code refs | Unwrap conditional; keep enabled branch |
-| **dead** | 0 local/remote refs (exact + case variants), not `needs_monitoring`/`new` | Archive in Flagsmith (post-approval) |
+| **dead** | 0 local/remote refs (exact + case variants), not `needs_monitoring` | Archive in Flagsmith (post-approval) |
 | **abandoned** | `enabled: false` across checked envs, no overrides, has code refs | Remove dead conditional block |
 | **active** | `type: "multivariate"`, overrides `> 0`, or `lifecycle_stage: "permanent"` | **Skip — never touch** |
-| **review** | Mixed env states, `value != null`, `needs_monitoring`, `new`, or `code_references > 0` elsewhere | Flag for human decision |
+| **review** | Mixed env states, `value != null`, `needs_monitoring`, or `code_references > 0` elsewhere | Flag for human decision |
 
 ## Installation
 
@@ -67,7 +67,7 @@ Workflow:
 1. Fetch active features (`flagsmith feature list`) + environment flag state (`flagsmith flag list --no-input --json`), stripping `description` and already-archived flags
 2. Pipe `FLAG_INVENTORY` into `scripts/batch-scan.sh` (single repo pre-filter + auto `camelCase`/`SCREAMING_SNAKE`/`kebab-case` variant check + compact JSONL)
 3. Check other project environments by exact `api_key` (`flagsmith env list` + `flagsmith flag list -e <ENV_API_KEY>`)
-4. Guard `multivariate` experiments, overrides, `permanent`, `needs_monitoring` (active SDK traffic elsewhere), `new`, and cross-repo `code_references > 0`
+4. Guard `multivariate` experiments, overrides, `permanent`, `needs_monitoring` (active SDK traffic elsewhere), and cross-repo `code_references > 0`
 5. Present the report and wait for human approval *(dry-run stops here; `dead`-only sweeps skip Phase 4/PR and confirm archival)*
 6. Verify a clean git tree, create `chore/sweep-stale-flags-*` branch, remove dead branches, and run tests
 7. Stage only edited files (`git add -- ...`), push, open a PR with `gh pr create`, and check CI (`gh pr checks`)
@@ -78,7 +78,7 @@ Workflow:
 | Guard | Detail |
 |---|---|
 | 🛡️ Experiment & override guard | `multivariate` flags, segment/identity overrides, and `permanent` lifecycle flags are skipped |
-| 📡 Live-traffic & cross-repo guard | Flags marked `needs_monitoring`, `new`, or `code_references > 0` in Flagsmith go to `review` instead of `dead` |
+| 📡 Live-traffic & cross-repo guard | Flags marked `needs_monitoring` or `code_references > 0` in Flagsmith go to `review` instead of `dead` |
 | 🗄️ Active-feature filter | Excludes already-archived flags via `feature list` before scanning |
 | 🌍 Multi-environment aware | Checks all project environments by `api_key` (`enabled`, `value`, overrides, `lifecycle_stage`) |
 | 🚫 Dirty-tree & detached-HEAD guard | Refuses to start with uncommitted changes or detached HEAD; skips branch/PR for `dead`-only sweeps |
@@ -89,7 +89,7 @@ Workflow:
 
 ## Token efficiency
 
-- `SKILL.md` is **213 lines** (10,327 bytes / ~2,582 tokens), compliant with the [agentskills.io specification](https://agentskills.io/specification)
+- `SKILL.md` is **213 lines** (10,363 bytes / ~2,591 tokens), compliant with the [agentskills.io specification](https://agentskills.io/specification)
 - Measured Discovery reduction: **65.1% smaller** on a 10-flag fixture (3,629 B raw → 1,267 B filtered `jq -c`, archived flags removed)
 - `flag list` already supplies `type`, `segment_overrides`, `identity_overrides`, `code_references`, and `lifecycle_stage` — avoiding per-flag `flag get` calls
 - `batch-scan.sh` walks the tree once to pre-filter candidate files, checks case variants automatically on 0-hit exact searches, emits compact `jq -cn` JSONL, and caps file locations at 20 per flag
