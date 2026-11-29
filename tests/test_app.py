@@ -1,6 +1,6 @@
-"""Tests for flag-debt-demo behavior before and after stale-flag cleanup."""
+"""Tests for flag-debt-demo behavior after stale-flag cleanup."""
 
-from app import render_checkout, render_page
+from app import render_checkout, render_page, render_signup_form
 
 
 class FakeFlags:
@@ -9,13 +9,9 @@ class FakeFlags:
     def __init__(
         self,
         *,
-        signup_v2: bool = True,
-        cancelled_feature: bool = False,
         checkout_variant: str = "control",
     ) -> None:
         self._enabled = {
-            "signup_v2": signup_v2,
-            "cancelled_feature": cancelled_feature,
             "checkout_ab_test": True,
         }
         self._values = {
@@ -29,14 +25,13 @@ class FakeFlags:
         return self._values.get(feature_name)
 
 
-def test_graduated_signup_path():
-    page = render_page(FakeFlags(signup_v2=True))
-    assert "signup-v2" in str(page["signup"])
+def test_graduated_signup_always_v2():
+    assert "signup-v2" in render_signup_form()
 
 
-def test_abandoned_banner_hidden_on_page():
-    page = render_page(FakeFlags(cancelled_feature=False))
-    assert page.get("banner") is None
+def test_page_no_longer_has_banner():
+    page = render_page(FakeFlags())
+    assert "banner" not in page
 
 
 def test_active_checkout_experiment_variants_stay_dynamic():
