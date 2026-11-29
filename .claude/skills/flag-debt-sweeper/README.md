@@ -53,7 +53,7 @@ Copy `flag-debt-sweeper/` into your agent's skill directory:
 | [Agent Skills standard](https://agentskills.io) | `skills/flag-debt-sweeper/` |
 | Claude Code | `.claude/skills/flag-debt-sweeper/` |
 | Cursor | `.cursor/skills/flag-debt-sweeper/` |
-| Antigravity | `.gemini/antigravity/skills/flag-debt-sweeper/` |
+| Antigravity | `.agents/skills/flag-debt-sweeper/` |
 
 ## Usage
 
